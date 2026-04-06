@@ -20,11 +20,11 @@ module.exports.register = async (req, res) => {
 
         await newUser.save();
 
-        const token = jwt.sign({ id: newUser._id }, process.env.JWT_SECRET, { expiresIn: '1h' });
+        const token = jwt.sign({ id: newUser._id }, process.env.JWT_SECRET, { expiresIn: '1h' }); // making token for an hour only.
 
         res.cookie('token', token);
 
-        delete newUser._doc.password;
+        delete newUser._doc.password; // dont want to send password back to client
 
         res.send({ token, newUser });
     } catch (error) {
@@ -78,21 +78,28 @@ module.exports.logout = async (req, res) => {
 
 module.exports.profile = async (req, res) => {
     try {
-        res.send(req.user);
+        res.send(req.user); // req.user is set in auth middleware after verifying token
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 }
 
 module.exports.acceptedRide = async (req, res) => {
-    // Long polling: wait for 'ride-accepted' event
-    rideEventEmitter.once('ride-accepted', (data) => {
+    // 1. Ek function banaya jo response bhejega
+    const deliverData = (data) => {
+        clearTimeout(timer); // Stopwatch band karo
         res.send(data);
-    });
+    };
 
-    // Set timeout for long polling (e.g., 30 seconds)
-    setTimeout(() => {
-        res.status(204).send();
+    // 2. Reminder set kiya
+    rideEventEmitter.once('ride-accepted', deliverData);
+
+    // 3. 30 seconds ki stopwatch
+    const timer = setTimeout(() => {
+        // SABSE ZAROORI: Reminder ko cancel karo (Remove Listener)
+        rideEventEmitter.removeListener('ride-accepted', deliverData);
+        
+        res.status(204).send(); // Khali hath wapas bhejo
     }, 30000);
 }
 

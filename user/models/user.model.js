@@ -14,7 +14,10 @@ const userSchema = new mongoose.Schema({
     password: {
         type: String,
         required: true,
-        select: false,
+        select: false, //select: false → Mongoose will not return this field by default when querying
+        //const user = await userModel.findOne({ email }).select('+password');
+        //+password overrides select: false
+        //Useful for verifying password during login
     }
 })
 

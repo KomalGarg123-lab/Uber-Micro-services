@@ -10,19 +10,34 @@ async function connect() {
     console.log('Connected to RabbitMQ');
 }
 
-async function subscribeToQueue(queueName, callback) {
+// --- MESSAGE BHEJNE WALA (Postman) ---
+async function publishToQueue(queueName, data) {
+    // Agar rasta (channel) nahi khula, toh pehle connection banao
     if (!channel) await connect();
+    
+    // Check karo ki us naam ka dabba (Queue) Post Office mein hai ya nahi
     await channel.assertQueue(queueName);
-    channel.consume(queueName, (message) => {
-        callback(message.content.toString());
-        channel.ack(message);
-    });
+    
+    // Data ko "Buffer" (plastic thaili) mein pack karke dabbe mein daal do
+    channel.sendToQueue(queueName, Buffer.from(data));
+    console.log("Chitthi nikal gayi:", queueName);
 }
 
-async function publishToQueue(queueName, data) {
+// --- MESSAGE RECIEVE KARNE WALA (Receiver) ---
+async function subscribeToQueue(queueName, callback) {
     if (!channel) await connect();
+    
+    // Dabba check karo, agar nahi hai toh banao
     await channel.assertQueue(queueName);
-    channel.sendToQueue(queueName, Buffer.from(data));
+    
+    // Is dabbe par nazar rakho (Consume). Jaise hi kuch aaye, pakad lo!
+    channel.consume(queueName, (message) => {
+        // Chitthi ki thaili phaado aur text nikal kar main code (callback) ko de do
+        callback(message.content.toString());
+        
+        // RabbitMQ ko bolo: "Bhai, chitthi mil gayi, ab isse apne register se mita do" (Ack)
+        channel.ack(message);
+    });
 }
 
 module.exports = {
